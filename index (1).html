@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Budget">
+<meta name="theme-color" content="#1B1E24">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icone-512.png">
+<title>Mon budget</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#16181C;color:#ECEEF1;font-family:-apple-system,'Segoe UI',Roboto,sans-serif}
+body{box-sizing:border-box;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);background:linear-gradient(#1B1E24 0 50%,#16181C 50% 100%)}
+iframe{display:block;border:0;width:100%;height:100%;background:#16181C}
+.reglage{box-sizing:border-box;height:100%;background:#16181C;display:flex;flex-direction:column;justify-content:center;padding:24px;max-width:460px;margin:0 auto}
+.reglage img{width:72px;height:72px;border-radius:18px}
+.reglage h1{font-size:24px;font-weight:500;margin:18px 0 6px}
+.reglage p{color:#C9CDD4;font-size:15px;line-height:1.5;margin:0 0 16px}
+.reglage input{box-sizing:border-box;width:100%;background:#252A32;border:1px solid #2A2F37;border-radius:12px;color:#ECEEF1;font-size:16px;padding:12px}
+.reglage button{margin-top:14px;background:#8FA3BF;color:#16181C;border:0;border-radius:999px;padding:12px 22px;font-size:16px;font-weight:600}
+.reglage small{display:block;color:#E07A7A;margin-top:10px;min-height:18px}
+</style>
+</head>
+<body>
+<script>
+/* Lanceur de « Mon budget » : affiche l’application en plein écran avec sa propre icône.
+   L’adresse de l’application est gardée sur ce seul téléphone, elle n’est pas écrite dans cette page. */
+var CLE='adresse-budget';
+function adresse(){try{return localStorage.getItem(CLE)||'';}catch(e){return '';}}
+function ouvrir(u){document.body.innerHTML='<iframe src="'+u+'" title="Mon budget" allow="clipboard-write"></iframe>';}
+function reglage(){
+  document.body.innerHTML='<div class="reglage"><img src="apple-touch-icon.png" alt=""><h1>Mon budget</h1>'
+  +'<p>Colle une seule fois l’adresse de ton application, celle qui se termine par <b>/exec</b>. Elle reste sur ce téléphone.</p>'
+  +'<input id="u" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"><button id="ok">Enregistrer</button><small id="e"></small></div>';
+  document.getElementById('ok').onclick=function(){
+    var u=document.getElementById('u').value.trim().split('#')[0].split('?')[0];
+    if(!/^https:\/\/script\.google\.com\/(a\/[^\/]+\/)?macros\/s\/[\w-]+\/exec$/.test(u)){document.getElementById('e').textContent='Colle l’adresse complète, qui se termine par /exec.';return;}
+    try{localStorage.setItem(CLE,u);}catch(e){}
+    ouvrir(u);
+  };
+}
+if(location.hash==='#reglage'){try{localStorage.removeItem(CLE);}catch(e){}history.replaceState(null,'',location.pathname);}
+var u=adresse(); if(u) ouvrir(u); else reglage();
+</script>
+</body>
+</html>
