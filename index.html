@@ -314,6 +314,7 @@ tr.surl td{background:rgba(143,163,191,.08)}
 .bloc-lisa{margin-top:20px;padding:14px;border-radius:14px;background:rgba(232,111,160,.07);border:.5px solid rgba(232,111,160,.3)}.bloc-lisa p{margin:0 0 10px;color:var(--t2);font-size:14px}
 @media(max-width:420px){.nav button{font-size:9.5px;letter-spacing:-.2px}.nav button i{font-size:21px}}
 .dm{padding:12px 0;border-top:.5px solid var(--line)}.dm:first-of-type{border-top:0;padding-top:0}.dm-t{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.dm-t b{font-weight:500}.dm .bh{margin:10px 0 4px}
+.bloc-com{margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(232,111,160,.06);border:.5px solid rgba(232,111,160,.25)}.bloc-com .coche{margin:8px 0 !important}.coche.petite{font-size:14px !important}
 @media(prefers-reduced-motion:reduce){*{transition:none !important}}
 </style>
 </head>
@@ -1191,15 +1192,20 @@ function moisCommun(){const c=CM();if(!c)return[];const r=[];for(let i=mIdx(c.pa
 const nomF=()=>(CM()||{params:{f:{nom:'Florian'}}}).params.f.nom,nomL=()=>(CM()||{params:{l:{nom:'Lisa'}}}).params.l.nom;
 function echeanceC(m){const j=Math.min(+CM().params.jour||1,jrsMois(addM(m,1)));return addM(m,1)+'-'+p2(j);}
 /** Même calcul que le fichier Sheets : base = dépenses − aides, part de Lisa arrondie au centime, aides perçues par Lisa ajoutées. */
-function calcC(m){const c=CM(),P=c.params,cats={};
- c.fixes.forEach(f=>{if(f.depuis<=m&&(!f.jusqua||m<=f.jusqua))cats[f.cat]=(cats[f.cat]||0)+(+f.montant||0);});
- c.depenses.forEach(d=>{if(d.mois===m)cats[d.cat]=(cats[d.cat]||0)+(+d.m||0);});
+const fixesActifs=(m)=>CM().fixes.filter(f=>f.depuis<=m&&(!f.jusqua||m<=f.jusqua));
+/** Une dépense rattachée à une ou plusieurs charges fixes les remplace pour ce mois (montant réel au lieu du prévu). */
+function calcC(m){const c=CM(),P=c.params,cats={},actifs=fixesActifs(m),couverts=new Set(),prevus=new Set();
+ c.depenses.forEach(d=>{if(d.mois!==m)return;
+  if(d.fixes&&d.fixes.length){const fx=actifs.filter(f=>d.fixes.includes(f.id)&&!couverts.has(f.id));
+   if(fx.length){const prev=somme(fx,f=>+f.montant)||1;fx.forEach(f=>{couverts.add(f.id);cats[f.cat]=(cats[f.cat]||0)+(+d.m||0)*(+f.montant||0)/prev;});return;}}
+  cats[d.cat]=(cats[d.cat]||0)+(+d.m||0);});
+ actifs.forEach(f=>{if(!couverts.has(f.id)){cats[f.cat]=(cats[f.cat]||0)+(+f.montant||0);prevus.add(f.cat);}});
  const total=r2(somme(Object.values(cats))),aides=r2(somme(c.aides.filter(a=>a.mois===m),a=>+a.m)),aidesL=r2(somme(c.aides.filter(a=>a.mois===m&&a.par==='l'),a=>+a.m));
  const base=r2(total-aides),pL=r2(base*P.l.part),pF=r2(base-pL),du=r2(pL+aidesL),recu=r2(somme(c.versements.filter(v=>v.mois===m),v=>+v.m)),reste=r2(du-recu),mc=moisCourant();
  let st;if(m>mc)st='avenir';else if(m===mc)st='encours';else if(Math.abs(du)<0.005&&recu===0)st='rien';else if(reste<=0.005)st='regle';else if(recu>0)st='partiel';else st=auj()>echeanceC(m)?'retard':'averser';
  if(st==='retard'&&auj()<=addM(m,1)+'-'+p2(Math.min(28,(+P.jour||1)+9)))st='averser';
  Object.keys(cats).forEach(k=>cats[k]=r2(cats[k]));
- return{m,cats,total,aides,aidesL,base,pF,pL,du,recu,reste,ech:echeanceC(m),st};}
+ return{m,cats,total,aides,aidesL,base,pF,pL,du,recu,reste,ech:echeanceC(m),st,prevus:[...prevus].filter(k=>!actifs.some(f=>f.cat===k&&couverts.has(f.id)))};}
 const ST={regle:['Réglé','#8FD19E','circle-check'],averser:['À verser','#E8A951','clock'],retard:['En retard','#E07A7A','alert-circle'],partiel:['Partiel','#E8A951','progress'],encours:['En cours','#8FA3BF','calendar'],avenir:['À venir','#6E7480','calendar-time'],rien:['—','#6E7480','minus']};
 const pilSt=s=>'<span class="pil-st" style="color:'+ST[s][1]+';background:'+alpha(ST[s][1],.14)+'"><i class="ti ti-'+ST[s][2]+'"></i>'+ST[s][0]+'</span>';
 function etatC(){const mc=moisCourant(),ms=moisCommun(),passes=ms.filter(m=>m<mc).map(calcC),prec=calcC(addM(mc,-1));
@@ -1212,7 +1218,7 @@ function payeParToi(m){const c=CM(),L=lieesC();let v=0;opsMois(m).forEach(o=>{if
 function suggestionsC(){const c=CM();if(!c)return{ver:[],dep:[]};const L=lieesC(),deb=c.params.debut+'-01',mot=norm(c.params.motLisa||c.params.l.nom);
  const dus=moisCommun().filter(m=>m<=moisCourant()).map(calcC).map(x=>x.du).filter(v=>v>1),seuil=dus.length?Math.min(...dus)*0.5:0;
  const ver=tousOps().filter(o=>o.m>0&&o.m>=seuil&&o.d>=deb&&!L.ver.has(o.id)&&!L.ign.has(o.id)&&mot&&(' '+norm(o.tiers+' '+o.lib)+' ').includes(' '+mot+' ')).sort((a,b)=>a.d<b.d?1:-1).slice(0,6);
- const dep=tousOps().filter(o=>{const cat=COMMUN_SOUS[o.sous];return o.m<0&&o.d>=deb&&cat&&cat!=='Loyer'&&!(cat==='Charges'&&c.fixes.some(f=>f.cat==='Charges'))&&c.params.cats.includes(cat)&&!L.dep.has(o.id)&&!L.ign.has(o.id)&&!exO(o);}).sort((a,b)=>a.d<b.d?1:-1).slice(0,6);
+ const dep=tousOps().filter(o=>{const cat=COMMUN_SOUS[o.sous];return o.m<0&&o.d>=deb&&cat&&c.params.cats.includes(cat)&&!L.dep.has(o.id)&&!L.ign.has(o.id)&&!exO(o);}).sort((a,b)=>a.d<b.d?1:-1).slice(0,6);
  return{ver,dep};}
 function resumeLisa(){const c=CM();if(!c)return null;const P=c.params;
  return{maj:new Date().toISOString(),f:P.f.nom,l:P.l.nom,partF:P.f.part,partL:P.l.part,jour:P.jour,cats:P.cats,
@@ -1220,7 +1226,7 @@ function resumeLisa(){const c=CM();if(!c)return null;const P=c.params;
   versements:c.versements.map(v=>({d:v.d,m:+v.m,mois:v.mois})).sort((a,b)=>a.d<b.d?1:-1).slice(0,24)};}
 
 /* ---------- Onglet ---------- */
-function vueCommun(){const c=CM();
+function vueCommun(){const c=CM();if(c&&migrerFixesC())setTimeout(()=>sauver(['commun']).then(rendre),0);
  let h='<div class="salut"><div><h1>Dépenses communes</h1><p>'+(c?esc(nomF())+' '+pct(c.params.f.part)+' · '+esc(nomL())+' '+pct(c.params.l.part):'Avec Lisa')+'</p></div></div><div class="grille">';
  if(!c)return h+carte('w12 accent','','<div class="v-t"><h2>Reprends ton suivi Sheets ici</h2></div><p class="v-p">Importe ton fichier « Dépenses communes » : paramètres, charges fixes, dépenses, aides et versements sont repris tels quels, avec le même calcul. Tu peux aussi partir de zéro.</p>'
   +'<div class="actions"><button class="btn p" data-a="c-importer"><i class="ti ti-file-spreadsheet"></i>Importer mon fichier</button><button class="btn" data-a="c-vierge">Partir de zéro</button></div><input type="file" id="fic-commun" accept=".xlsx,.xls" hidden>')+'</div>';
@@ -1242,8 +1248,9 @@ function vueCommun(){const c=CM();
    r+='<div class="sg"><span class="av" style="background:'+alpha(VERT,.15)+';color:'+VERT+'"><i class="ti ti-arrow-down-left"></i></span><div class="g"><b>'+esc(o.tiers)+' · '+eur(o.m,{dec:true})+'</b><small>Reçu le '+fDate(o.d)+(o.lib?' · '+esc(o.lib.split(' - ').slice(1).join(' ').slice(0,60)):'')+(prob?' · <span style="color:'+VERT+'">correspond à '+nomMois(mois,false)+'</span>':'')+'</small></div>'
    +'<div class="sg-a"><button class="btn s p" data-a="c-lier-v" data-id="'+esc(o.id)+'" data-m="'+mois+'">Versement '+courtM(mois)+'</button><button class="btn s ghost" data-a="c-ign" data-id="'+esc(o.id)+'">Ignorer</button></div></div>';});
   sg.dep.forEach(o=>{const cat=COMMUN_SOUS[o.sous];
-   r+='<div class="sg"><span class="av" style="background:'+alpha(AMBRE,.15)+';color:'+AMBRE+'"><i class="ti ti-arrow-up-right"></i></span><div class="g"><b>'+esc(o.tiers)+' · '+eur(-o.m,{dec:true})+'</b><small>'+esc(o.sous)+' le '+fDate(o.d)+' · part de '+esc(nomL())+' : '+eur(-o.m*CM().params.l.part,{dec:true})+'</small></div>'
-   +'<div class="sg-a"><button class="btn s p" data-a="c-lier-d" data-id="'+esc(o.id)+'" data-c="'+esc(cat)+'">Partager</button><button class="btn s ghost" data-a="c-ign" data-id="'+esc(o.id)+'">Ignorer</button></div></div>';});
+   const cb=comboFixes(o.d.slice(0,7),-o.m),noms=CM().fixes.filter(f=>cb.includes(f.id)).map(f=>f.lib||f.cat).join(' + ');
+   r+='<div class="sg"><span class="av" style="background:'+alpha(AMBRE,.15)+';color:'+AMBRE+'"><i class="ti ti-arrow-up-right"></i></span><div class="g"><b>'+esc(o.tiers)+' · '+eur(-o.m,{dec:true})+'</b><small>'+esc(o.sous)+' le '+fDate(o.d)+(cb.length?' · <span style="color:'+VERT+'">prélèvement réel de : '+esc(noms)+'</span>':' · part de '+esc(nomL())+' : '+eur(-o.m*CM().params.l.part,{dec:true}))+'</small></div>'
+   +'<div class="sg-a"><button class="btn s p" data-a="c-lier-d" data-id="'+esc(o.id)+'" data-c="'+esc(cat)+'">'+(cb.length?'Confirmer':'Partager')+'</button><button class="btn s ghost" data-a="c-ign" data-id="'+esc(o.id)+'">Ignorer</button></div></div>';});
   h+=carte('w12','<i class="ti ti-link"></i> À raccorder avec ton compte',r+'<p class="petit muet">Repérés dans tes relevés : les virements de '+esc(nomL())+' et les factures des catégories communes. Un versement rattaché est classé en « Remboursements reçus » dans ton budget.</p>');}
  // Graphique qui paie quoi
  const ms=moisCommun().filter(m=>m<=addM(mc,1)),X=ms.map(calcC);
@@ -1318,7 +1325,7 @@ async function sauverEntreeC(t,id,op){const c=CM(),D=DEF_C[t],x={};
  fermer();await sauver([...cles]);toast('Enregistré');rendre();}
 function panneauMoisC(m){const x=calcC(m),P=CM().params;
  ouvrir('<h3>'+Maj(nomMois(m))+'</h3><p style="margin:4px 0 0">'+pilSt(x.st)+'</p>'
- +'<label>Dépenses</label>'+Object.entries(x.cats).map(([k,v])=>'<div class="cal"><span class="g">'+esc(k)+'</span><b>'+eur(v,{dec:true})+'</b></div>').join('')
+ +'<label>Dépenses</label>'+Object.entries(x.cats).map(([k,v])=>'<div class="cal"><span class="g">'+esc(k)+(x.prevus.includes(k)?' <small class="muet">· prévu, prélèvement pas encore rattaché</small>':'')+'</span><b>'+eur(v,{dec:true})+'</b></div>').join('')
  +'<div class="cal tot"><span class="g">Total</span><b>'+eur(x.total,{dec:true})+'</b></div>'+(x.aides?'<div class="cal"><span class="g">Aides déduites</span><b style="color:'+VERT+'">− '+eur(x.aides,{dec:true})+'</b></div>':'')
  +'<div class="cal"><span class="g">Base partagée</span><b>'+eur(x.base,{dec:true})+'</b></div><div class="cal"><span class="g">Part '+esc(P.f.nom)+' ('+pct(P.f.part)+')</span><b>'+eur(x.pF,{dec:true})+'</b></div><div class="cal"><span class="g">Part '+esc(P.l.nom)+' ('+pct(P.l.part)+')</span><b>'+eur(x.pL,{dec:true})+'</b></div>'
  +(x.aidesL?'<div class="cal"><span class="g">+ aides reçues par '+esc(P.l.nom)+'</span><b>'+eur(x.aidesL,{dec:true})+'</b></div>':'')
@@ -1333,7 +1340,15 @@ function listePickC(){const L=lieesC(),q=norm(S.pickQ||''),qn=(S.pickQ||'').repl
  const ops=tousOps().filter(o=>o.m<0&&o.d>=deb&&!L.dep.has(o.id)&&infoSous(o.sous).nature!=='Interne'&&(!q||(' '+norm(o.tiers+' '+o.lib+' '+o.sous)).includes(q)||(qn&&Math.abs(o.m).toFixed(2).includes(qn)))).sort((a,b)=>a.d<b.d?1:-1).slice(0,80);
  $('#pk-liste').innerHTML=ops.map(o=>{const on=S.pickC.has(o.id);return '<div class="op'+(on?' choisie':'')+'" data-a="pk-coche" data-id="'+esc(o.id)+'"><span class="av sel'+(on?' on':'')+'"><i class="ti ti-'+(on?'check':'')+'"></i></span><div class="g"><b>'+esc(o.tiers)+'</b><small>'+fDate(o.d)+' · '+esc(o.sous||'À classer')+'</small></div><div class="m">'+eur(o.m,{dec:true})+'</div></div>';}).join('')||'<p class="muet">Aucune opération ne correspond.</p>';
  $('#pk-btn').textContent='Ajouter ('+S.pickC.size+')';}
-function lierDepC(o,cat){CM().depenses.push({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d:o.d,mois:o.d.slice(0,7),cat,lib:o.tiers,m:r2(-o.m),op:o.id});}
+/** Charges fixes du mois dont la somme correspond au montant (ex. loyer + charges = 596,71 €), à 10 % près. */
+function comboFixes(m,montant,cat){const A=fixesActifs(m).filter(f=>!cat||f.cat===cat||COMMUN_SOUS_INV[cat]);if(!A.length||!(montant>0))return[];let best=null;
+ for(let k=1;k<(1<<Math.min(A.length,10));k++){const s=A.filter((f,i)=>k&(1<<i)),t=somme(s,f=>+f.montant),e=Math.abs(t-montant)/montant;if(e<=0.1&&(!best||e<best.e))best={e,ids:s.map(f=>f.id)};}
+ return best?best.ids:[];}
+const COMMUN_SOUS_INV={};
+function lierDepC(o,cat,fixes){const m=o.d.slice(0,7);if(fixes===undefined)fixes=comboFixes(m,-o.m);const fx=fixes.length?CM().fixes.find(f=>f.id===fixes[0]):null;
+ CM().depenses.push({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d:o.d,mois:m,cat:fx?fx.cat:cat,lib:o.tiers,m:r2(-o.m),op:o.id,fixes:fixes.length?fixes:undefined});}
+/** Reprise des liens existants : un prélèvement déjà rattaché qui correspond à une charge fixe la remplace au lieu de s’y ajouter. */
+function migrerFixesC(){const c=CM();if(!c||c.v2fixes)return false;c.depenses.forEach(d=>{if(d.op&&!d.fixes){const ids=comboFixes(d.mois,+d.m);if(ids.length)d.fixes=ids;}});c.v2fixes=true;return true;}
 
 
 /* ---------- Demande de remboursement ---------- */
@@ -1394,15 +1409,34 @@ function importerSheets(wb){const lire=n=>{const ws=wb.Sheets[n];return ws?XLSX.
  P.motLisa=norm(P.l.nom);return c;}
 
 /* ---------- Fiche d’opération : partage ---------- */
-function blocCommunOp(o){const c=CM();if(!c)return '';const d=c.depenses.find(x=>x.op===o.id),v=c.versements.find(x=>x.op===o.id);
- if(v)return '<p class="note" style="margin-top:14px"><i class="ti ti-link"></i> Versement de '+esc(nomL())+' pour '+nomMois(v.mois)+' (onglet Commun).</p>';
- if(o.m>=0)return '';
- return '<label class="coche"><input type="checkbox" id="f-com"'+(d?' checked':'')+'><span>Dépense commune avec '+esc(nomL())+'<small>Comptée dans les dépenses communes du mois, '+esc(nomL())+' en rembourse '+pct(c.params.l.part)+'.</small></span></label>'
-  +'<select class="champ" id="f-comcat">'+c.params.cats.map(z=>'<option'+((d?d.cat:COMMUN_SOUS[o.sous])===z?' selected':'')+'>'+esc(z)+'</option>').join('')+'</select>';}
-function majCommunOp(o){const c=CM(),e=$('#f-com');if(!c||!e)return false;const i=c.depenses.findIndex(x=>x.op===o.id);
- if(e.checked&&i<0){lierDepC(o,$('#f-comcat').value);return true;}
- if(e.checked&&i>=0&&c.depenses[i].cat!==$('#f-comcat').value){c.depenses[i].cat=$('#f-comcat').value;return true;}
- if(!e.checked&&i>=0){c.depenses.splice(i,1);return true;}return false;}
+function blocCommunOp(o){const c=CM();if(!c)return '';const P=c.params,d=c.depenses.find(x=>x.op===o.id),v=c.versements.find(x=>x.op===o.id),m=o.d.slice(0,7);
+ const ms=moisCommun(),optM=s=>ms.map(z=>'<option value="'+z+'"'+(z===s?' selected':'')+'>'+Maj(nomMois(z))+'</option>').join('');
+ const optC=s=>P.cats.map(z=>'<option'+(z===s?' selected':'')+'>'+esc(z)+'</option>').join('');
+ if(o.m<0){const act=fixesActifs(m),coche=d?(d.fixes||[]):comboFixes(m,-o.m);
+  return '<div class="bloc-com"><label class="coche"><input type="checkbox" id="f-com"'+(d?' checked':'')+'><span>Dépense commune avec '+esc(P.l.nom)+'<small>'+esc(P.l.nom)+' en rembourse '+pct(P.l.part)+'.</small></span></label>'
+  +'<div id="f-com-d"'+(d?'':' style="display:none"')+'>'+(act.length?'<p class="lbl3">C’est le prélèvement réel d’une charge fixe prévue ?</p>'+act.map(f=>'<label class="coche petite"><input type="checkbox" class="f-fx" value="'+f.id+'"'+(coche.includes(f.id)?' checked':'')+'><span>'+esc(f.lib||f.cat)+' · '+eur(+f.montant,{dec:true})+' prévus</span></label>').join('')+'<p class="note">Cochée, la charge fixe est remplacée par le montant réel ce mois-ci, sans double comptage.</p>':'')
+  +'<label class="lbl3">Sinon, catégorie de la dépense</label><select class="champ" id="f-comcat">'+optC(d?d.cat:COMMUN_SOUS[o.sous])+'</select></div></div>';}
+ const mot=norm(P.motLisa||P.l.nom),estL=mot&&(' '+norm(o.tiers+' '+o.lib)+' ').includes(' '+mot+' '),choix=v?'v':d?'r':(estL?'v':'');
+ return '<div class="bloc-com"><p class="lbl3" style="margin-top:0">Dépenses communes avec '+esc(P.l.nom)+'</p>'
+  +'<label class="coche petite"><input type="radio" name="f-cm" value=""'+(choix===''?' checked':'')+'><span>Rien à voir</span></label>'
+  +'<label class="coche petite"><input type="radio" name="f-cm" value="v"'+(choix==='v'?' checked':'')+'><span>Versement de '+esc(P.l.nom)+' pour sa part<small>Compté comme reçu dans le suivi mensuel.</small></span></label>'
+  +'<select class="champ" id="f-cm-mois" style="margin:0 0 6px 32px;width:calc(100% - 32px)">'+optM(v?v.mois:addM(m,-1))+'</select>'
+  +'<label class="coche petite"><input type="radio" name="f-cm" value="r"'+(choix==='r'?' checked':'')+'><span>Remboursement sur une dépense commune<small>Ex. régularisation EDF : réduit la dépense commune du mois, donc la part de chacun.</small></span></label>'
+  +'<select class="champ" id="f-cm-cat" style="margin:0 0 6px 32px;width:calc(100% - 32px)">'+optC(d?d.cat:COMMUN_SOUS[o.sous]||P.cats[0])+'</select></div>';}
+function majCommunOp(o){const c=CM();if(!c)return false;let ch=false;const di=c.depenses.findIndex(x=>x.op===o.id),vi=c.versements.findIndex(x=>x.op===o.id);
+ const retirerD=()=>{if(di>=0){c.depenses.splice(di,1);ch=true;}},retirerV=()=>{if(vi>=0){c.versements.splice(vi,1);ch=true;}};
+ if(o.m<0){const e=$('#f-com');if(!e)return false;
+  if(!e.checked){retirerD();return ch;}
+  const fx=[...document.querySelectorAll('.f-fx:checked')].map(i=>i.value),cat=$('#f-comcat').value;
+  if(di>=0){const d=c.depenses[di],av=JSON.stringify([d.fixes||[],d.cat]);d.fixes=fx.length?fx:undefined;const f0=fx.length?c.fixes.find(f=>f.id===fx[0]):null;d.cat=f0?f0.cat:cat;if(JSON.stringify([d.fixes||[],d.cat])!==av)ch=true;}
+  else{lierDepC(o,cat,fx);ch=true;}return ch;}
+ const r=document.querySelector('input[name="f-cm"]:checked');if(!r)return false;const t=r.value;
+ if(t!=='r')retirerD();if(t!=='v')retirerV();
+ if(t==='v'){const mo=$('#f-cm-mois').value;if(vi>=0){if(c.versements[vi].mois!==mo||+c.versements[vi].m!==r2(o.m)){Object.assign(c.versements[vi],{mois:mo,m:r2(o.m),d:o.d});ch=true;}}
+  else{c.versements.push({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d:o.d,m:r2(o.m),mois:mo,op:o.id,com:'Virement du '+fDate(o.d)});ch=true;}
+  if(CAT['Remboursements reçus']&&o.sous!=='Remboursements reçus'){o.sous='Remboursements reçus';o.st='manuel';}}
+ if(t==='r'){const cat=$('#f-cm-cat').value;if(di>=0){if(c.depenses[di].cat!==cat){c.depenses[di].cat=cat;ch=true;}}else{lierDepC(o,cat,[]);ch=true;}}
+ return ch;}
 
 /* ---------- Actions ---------- */
 async function afficherLienLisa(regen){const z=$('#lien-lisa');if(S.local){z.innerHTML='<p class="muet petit">Disponible une fois installé sur Google.</p>';return;}
@@ -1534,8 +1568,10 @@ function panneauOp(id){const f=trouverOp(id);if(!f)return;const o=f.o,mot=motPro
  +'<input class="champ" id="f-mot" value="'+esc(mot)+'" data-in="mot"><p class="note" id="f-mot-n">'+compteMot(mot)+'</p>'
  +'<label for="f-note">Note</label><input class="champ" id="f-note" value="'+esc(o.note||'')+'" placeholder="Cadeau pour Hugo">'
  +'<div class="actions"><button class="btn p" data-a="op-ok" data-id="'+esc(o.id)+'">Enregistrer</button><button class="btn ghost" data-a="fermer">Annuler</button></div>');
+ {const fc=$('#f-com');if(fc)fc.addEventListener('change',()=>{$('#f-com-d').style.display=fc.checked?'':'none';});}
  $('#f-pj').addEventListener('change',e=>{const v=e.target.value,ol2=optionsLignes(v,'');$('#f-pjn').style.display=v==='__new'?'block':'none';$('#f-ligne').innerHTML=ol2;$('#f-ligne').style.display=ol2?'block':'none';});}
-async function sauverOp(id){const f=trouverOp(id);if(!f)return;const o=f.o,sous=$('#f-sous').value;
+async function sauverOp(id){const f=trouverOp(id);if(!f)return;const o=f.o,rcm=document.querySelector('input[name="f-cm"]:checked'),estV=rcm&&rcm.value==='v';let sous=$('#f-sous').value;
+ if(!sous&&estV&&CAT['Remboursements reçus'])sous='Remboursements reçus';
  if(!sous){toast('Choisis une catégorie');return;}
  const cles=new Set([f.k]);let pj=$('#f-pj').value;
  if(pj==='__new'){const n=$('#f-pjn').value.trim();if(!n){toast('Donne un nom au projet');return;}pj=nouveauProjet(n);cles.add('projets');}
