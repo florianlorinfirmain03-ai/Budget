@@ -125,7 +125,7 @@ button{cursor:pointer}
 .rep{display:flex;gap:22px;align-items:center}.rep .cats{flex:1;min-width:0}
 .catl{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:4px 8px;width:100%;background:none;border:0;border-top:1px solid var(--trait);padding:9px 0;text-align:left}
 .catl:first-child{border-top:0}.catl span{color:var(--encre)}.catl em{font-style:normal;color:var(--doux);font-size:12px}.catl b{font-weight:700}
-.catl .barre{grid-column:2/5;height:5px;border-radius:3px;width:0;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}.catl .barre.go{width:var(--w)}
+.catl .cbar{grid-column:2/5;height:5px;border-radius:3px;width:0;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}.catl .cbar.go{width:var(--w)}
 .pa{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
 .histo{display:flex;gap:10px;height:150px;align-items:flex-end}
 .col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;background:none;border:0;padding:0;opacity:.5;transition:opacity .2s}.col.on,.col:hover{opacity:1}
@@ -221,7 +221,7 @@ details.plie summary::-webkit-details-marker{display:none}details.plie[open] sum
 .vcarte .mt{animation:rebond .6s .15s cubic-bezier(.3,1.5,.5,1) both}
 .fini>i{animation:rebond .7s cubic-bezier(.3,1.6,.5,1) both}
 .point-v{animation:pulse 2.2s infinite}
-.catl:hover .barre{filter:brightness(1.25)}.col:hover .paire i{filter:brightness(1.2)}
+.catl:hover .cbar{filter:brightness(1.25)}.col:hover .paire i{filter:brightness(1.2)}
 /* Validation */
 .vtete{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--doux);margin-bottom:16px}
 .prog{flex:1;height:5px;background:var(--grille);border-radius:3px;overflow:hidden}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--hc),var(--hp));transition:width .45s}
@@ -521,7 +521,7 @@ details.plie>div{overflow:hidden}
 @media (max-width:760px){
  .rep{flex-direction:row;align-items:center;gap:14px}
  .donut{width:118px;height:118px;margin:0}.donut b{font-size:18px}.donut small{font-size:10.5px}
- .catl{grid-template-columns:auto 1fr auto;padding:6px 0;font-size:13px;gap:2px 6px}.catl em{display:none}.catl b{font-size:13px}.catl .barre{grid-column:2/4;height:3px}
+ .catl{grid-template-columns:auto 1fr auto;padding:6px 0;font-size:13px;gap:2px 6px}.catl em{display:none}.catl b{font-size:13px}.catl .cbar{grid-column:2/4;height:3px}
  .histo{height:96px;gap:6px}.col span{font-size:10.5px}.paire i{max-width:12px}
  .bloc h3{font-size:14.5px}.bloc .sous{font-size:12px;margin-bottom:10px}
  .chiffre .v{font-size:21px}.phrase{font-size:16px}.gros-p{font-size:28px}
@@ -613,20 +613,25 @@ body.discret .jcarte .op .m,body.discret .op .m{filter:blur(7px)}
 @media (max-width:760px){.delta{left:auto;right:0;top:-34px;margin:0;font-size:16px}}
 body.discret .delta{filter:blur(8px)}
 
-/* ===== « Où part ton argent » sur téléphone : barre empilée + liste ===== */
-.rep-mob{display:none}
+/* ===== « Où part ton argent » sur téléphone : composant à part ===== */
+.rpx{display:none}
 @media (max-width:760px){
- .rep-mob{display:block;margin:2px 0 10px}
- .rm-t{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}.rm-t b{font-size:26px;font-weight:800;font-stretch:88%;letter-spacing:-.02em}.rm-t small{color:var(--doux);font-size:12.5px}
- .rm-barre{display:flex;gap:3px;height:12px;border-radius:6px;overflow:hidden;background:var(--grille)}
- .rm-barre i{display:block;height:100%;width:0;border-radius:3px;transition:width .9s var(--doux-ease)}.rm-barre i.go{width:var(--w)}
- .rep .donut{display:none}
- .rep{display:block}
- .rep .cats{width:100%}
- .catl{grid-template-columns:auto 1fr auto auto;padding:9px 0;font-size:14px;gap:3px 8px}.catl em{display:inline;font-size:12px}.catl b{font-size:14px}
- .catl .barre{grid-column:2/5;height:4px}
+ .rep{display:none!important}
+ .rpx{display:block}
+ .rpx-t{display:flex;align-items:baseline;gap:8px;margin:2px 0 10px}.rpx-t b{font-size:26px;font-weight:800;font-stretch:88%;letter-spacing:-.02em}.rpx-t>span{color:var(--doux);font-size:12.5px}
+ .rpx-pile{display:flex;gap:3px;height:10px;border-radius:5px;overflow:hidden;background:var(--grille);margin-bottom:8px}
+ .rpx-pile i{display:block;flex:none;height:10px;width:0;border-radius:2px;transition:width .9s var(--doux-ease)}.rpx-pile i.go{width:var(--w)}
+ .rpx-l{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:9px 0;text-align:left;color:var(--encre);border-top:1px solid var(--trait)}
+ .rpx-l:first-of-type{border-top:0}
+ .rpx-ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;font-size:17px}
+ .rpx-g{flex:1;min-width:0;display:block}
+ .rpx-h{display:flex;align-items:baseline;gap:8px}
+ .rpx-n{flex:1;min-width:0;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .rpx-p{font-size:12px;color:var(--doux)}.rpx-m{font-size:14.5px;font-weight:700}
+ .rpx-tr{display:block;height:4px;border-radius:2px;background:var(--grille);margin-top:6px;overflow:hidden}
+ .rpx-tr i{display:block;height:4px;width:0;border-radius:2px;transition:width .9s var(--doux-ease)}.rpx-tr i.go{width:var(--w)}
 }
-body.discret .rm-t b{filter:blur(10px)}
+body.discret :is(.rpx-t b,.rpx-m){filter:blur(10px)}
 </style>
 </head>
 <body>
@@ -1062,9 +1067,10 @@ function ligneOp(o,sous,mt){return '<button class="op" data-a="op" data-id="'+es
 function donut(r){const cats=Object.keys(r.cats).filter(c=>r.cats[c]>0.5).sort((a,b)=>r.cats[b]-r.cats[a]),tot=cats.reduce((a,c)=>a+r.cats[c],0)||1;let off=25;
  if(!cats.length)return '<p class="muet">Aucune dépense sur cette période.</p>';
  const seg=cats.map((c,k)=>{const pc=r.cats[c]/tot*100,s='<circle class="seg anim" r="15.915" cx="21" cy="21" style="--d:'+Math.max(0,pc-.6).toFixed(2)+';stroke:'+coul(c)+';stroke-dashoffset:'+off.toFixed(2)+';transition-delay:'+(k*.14).toFixed(2)+'s"/>';off-=pc;return s;}).join('');
- const pile='<div class="rep-mob"><div class="rm-t"><b>'+compteur(tot)+'</b><small>dépensés sur la période</small></div><div class="rm-barre">'+cats.map((c,k)=>'<i class="anim" style="--w:'+(r.cats[c]/tot*100).toFixed(2)+'%;background:'+coul(c)+';transition-delay:'+(.1+k*.08).toFixed(2)+'s"></i>').join('')+'</div></div>';
+ const pile='<div class="rpx"><div class="rpx-t"><b>'+compteur(tot)+'</b><span>dépensés sur la période</span></div><div class="rpx-pile">'+cats.map((c,k)=>'<i class="anim" style="--w:'+(r.cats[c]/tot*100).toFixed(2)+'%;background:'+coul(c)+';transition-delay:'+(.1+k*.07).toFixed(2)+'s"></i>').join('')+'</div>'
+  +cats.map((c,k)=>'<button class="rpx-l" data-a="cat" data-c="'+esc(c)+'"><span class="rpx-ic" style="background:'+alpha(coul(c),.16)+';color:'+coul(c)+'"><i class="ti '+(ICO[c]||'ti-tag')+'"></i></span><span class="rpx-g"><span class="rpx-h"><span class="rpx-n">'+esc(c)+'</span><span class="rpx-p">'+pct(r.cats[c]/tot)+'</span><b class="rpx-m">'+eur(r.cats[c])+'</b></span><span class="rpx-tr"><i class="anim" style="--w:'+(r.cats[c]/r.cats[cats[0]]*100).toFixed(1)+'%;background:'+coul(c)+';transition-delay:'+(.25+k*.07).toFixed(2)+'s"></i></span></span></button>').join('')+'</div>';
  return pile+'<div class="rep"><div class="donut"><svg viewBox="0 0 42 42"><circle r="15.915" cx="21" cy="21" class="fond"/>'+seg+'</svg><div class="centre"><b>'+compteur(tot)+'</b><small>dépensés</small></div></div>'
-  +'<div class="cats">'+cats.map((c,k)=>'<button class="catl" data-a="cat" data-c="'+esc(c)+'">'+pastille(c)+'<span>'+esc(c)+'</span><em>'+pct(r.cats[c]/tot)+'</em><b>'+eur(r.cats[c])+'</b><i class="barre anim" style="--w:'+(r.cats[c]/r.cats[cats[0]]*100).toFixed(1)+'%;background:'+coul(c)+';transition-delay:'+(.3+k*.08).toFixed(2)+'s"></i></button>').join('')+'</div></div>';}
+  +'<div class="cats">'+cats.map((c,k)=>'<button class="catl" data-a="cat" data-c="'+esc(c)+'">'+pastille(c)+'<span>'+esc(c)+'</span><em>'+pct(r.cats[c]/tot)+'</em><b>'+eur(r.cats[c])+'</b><i class="cbar anim" style="--w:'+(r.cats[c]/r.cats[cats[0]]*100).toFixed(1)+'%;background:'+coul(c)+';transition-delay:'+(.3+k*.08).toFixed(2)+'s"></i></button>').join('')+'</div></div>';}
 function vueOps(){const L=periodes(),p=perDe(S.per)||perCourante(),i=L.indexOf(p),r=bilan(p),cour=p===perCourante(),c=C2();
  const ratio=r.entrees>0?Math.min(1,r.sorties/r.entrees):r.sorties>0?1:0;
  let h='<div class="tete"><div><h1>'+Maj(nomMois(p.k))+'</h1><div class="maj">Du '+fDate(p.a)+' '+(p.b>'9000'?'à aujourd’hui':'au '+fDate(p.b))+(p.sal?' · de salaire à salaire':' · sans salaire repéré')+'</div></div>'
