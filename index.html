@@ -648,6 +648,28 @@ button.piece{border:0;padding:0;cursor:pointer;overflow:hidden}
 #ecv.scan .a-pl{stroke-dashoffset:200!important;animation:none}
 #ecv.scan .anneau{animation:tourneA 1.6s linear infinite}
 #ecv.ok .fid{animation:rebond .5s var(--ressort)}
+
+/* ===== Le « € » du jour ===== */
+#euroJ{position:fixed;inset:0;z-index:65;display:grid;place-items:center;pointer-events:none;background:color-mix(in srgb,var(--fond) 70%,transparent);opacity:0;transition:opacity .4s ease;perspective:800px}
+#euroJ.vu{opacity:1}#euroJ.part{background:transparent;transition:background .5s ease}
+.ej-piece{width:120px;height:120px;border-radius:32px;background:linear-gradient(135deg,#F5B65E,#E2631E);display:grid;place-items:center;box-shadow:0 14px 40px rgba(226,99,30,.35);
+ transform:scale(.85);transition:transform .55s cubic-bezier(.5,0,.2,1),opacity .55s,border-radius .55s;animation:ejEntre .5s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes ejEntre{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.ej-piece svg{width:64px;height:64px;fill:none;stroke:#1A0F06;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.ej1{stroke-dasharray:40;stroke-dashoffset:40;animation:ejTrace .6s .25s cubic-bezier(.65,0,.35,1) forwards}
+.ej2{stroke-dasharray:10;stroke-dashoffset:10;animation:ejTrace .22s .8s ease-out forwards}
+.ej3{stroke-dasharray:9;stroke-dashoffset:9;animation:ejTrace .22s .95s ease-out forwards}
+@keyframes ejTrace{to{stroke-dashoffset:0}}
+.ej-piece.tour{animation:ejTour .75s cubic-bezier(.45,0,.2,1) both}
+@keyframes ejTour{from{transform:rotateY(0)}to{transform:rotateY(360deg)}}
+#euroJ.part .ej-piece{animation:none;opacity:.2;border-radius:14px}
+/* ===== Poussière de lumière ===== */
+#poussiere{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+#poussiere i{position:absolute;border-radius:50%;background:#FFE3B8;opacity:0;animation-name:flotteP,scintille;animation-timing-function:linear,ease-in-out;animation-iteration-count:infinite;animation-direction:alternate,alternate;filter:blur(.4px)}
+@keyframes flotteP{from{transform:translate(0,0)}to{transform:translate(40px,-70px)}}
+@keyframes scintille{0%{opacity:.04}50%{opacity:.28}100%{opacity:.08}}
+.page{position:relative;z-index:1}
+@media (max-width:760px){#poussiere i:nth-child(n+7){display:none}}
 </style>
 </head>
 <body>
@@ -1394,7 +1416,7 @@ function pret(){S.cache={};indexCats();if(S.local&&!S.docs.v2){const m=migrerV2(
  if(!S.per||!perDe(S.per))S.per=(perCourante()||{}).k;
  const ms=moisC();if(!S.cm||!ms.includes(S.cm)){const e=C2()?etatC():null;S.cm=e&&e.dus.length?e.dus[0].m:ms.filter(m=>m<moisCourant()).pop()||ms[ms.length-1];}
  if(S.introFait){const n=nouveaux();if(n.length)S.mouvNouv=n;}
- S.entree=true;majEntete();rendre();if(!S.introFait){S.introFait=true;setTimeout(introAuto,350);}}
+ S.entree=true;majEntete();rendre();if(!S.introFait){S.introFait=true;setTimeout(()=>euroDuJour().then(introAuto),250);}}
 function majEntete(){const b=(S.docs.config||{}).banque||{},n=new Date(),hr=n.getHours();
  $('#salutTitre').textContent=(hr>=18||hr<5?'Bonsoir':'Bonjour')+(prenom()?' '+prenom():'');
  $('#salutDate').textContent=Maj(n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}));
@@ -1507,7 +1529,7 @@ function ecranVerrou(msg,info){document.body.classList.add('verrouille');fermer(
  +'<div class="pave">'+[1,2,3,4,5,6,7,8,9].map(k).join('')+'<button class="pk fn" data-a="pin" data-v="eff" aria-label="Effacer"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-6-6z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></svg></button>'+k(0)+'<button class="pk fn ok" data-a="pin" data-v="ok" id="v-ok" aria-label="Valider">OK</button></div>'
  +'<div class="bas">'+(estTel()?'':'<p class="note" style="margin:0">Une seule fois sur cet ordinateur : il restera ouvert ensuite.</p>')+'<button class="lien" data-a="pin-clavier">Mon mot de passe contient des lettres</button></div>'
  +'<form id="f-verrou" style="display:none"><input class="champ" id="v-mdp" type="password" autocomplete="current-password" placeholder="Mot de passe"><button class="btn p grand" type="submit" style="margin-top:10px">Déverrouiller</button></form></div>';
- $('#f-verrou').addEventListener('submit',e=>{e.preventDefault();ouvrirVerrou($('#v-mdp').value);});majPoints();if(fidOk()){$('#v-err').textContent='Touche la pièce pour Face ID';prepDefi();}}
+ $('#f-verrou').addEventListener('submit',e=>{e.preventDefault();ouvrirVerrou($('#v-mdp').value);});majPoints();if(fidOk())prepDefi().then(x=>{if(x&&$('#ecv'))ouvrirFID(true);});}
 function majPoints(){const e=$('#pin-pts');if(!e)return;const n=(S.pin||'').length,N=Math.max(longueurCode()||6,n),vieux=e.querySelectorAll('i.on').length;
  e.innerHTML=Array.from({length:N},(_,i)=>'<i class="'+(i<n?'on':'')+'" style="--k:'+i+(i<vieux?';animation:none':'')+'"></i>').join('');
  const a=$('#a-pl');if(a)a.style.strokeDashoffset=(339.3*(1-n/N)).toFixed(1);}
@@ -1628,6 +1650,21 @@ A.faceid=()=>ouvrirFID(false);A['fid-on']=e=>activerFID(e);A['fid-off']=()=>reti
 document.addEventListener('visibilitychange',()=>{if(!estTel())return;
  if(document.hidden){S.cache_cache=Date.now();return;}
  if(S.ctx&&S.ctx.verrou&&S.cache_cache&&Date.now()-S.cache_cache>180000&&!document.body.classList.contains('verrouille')&&!$('#ecv')){oublierJeton();S.docs={};S.cache={};ecranVerrou();}});
+
+/* ===================== Le « € » du jour : tracé, un tour, puis il se range ===================== */
+function euroDuJour(){return new Promise(fin=>{let j='';try{j=localStorage.getItem('budget-euro-jour')||'';}catch(e){}
+ if(j===auj()||document.body.classList.contains('verrouille')||$('#ecv')){fin();return;}try{localStorage.setItem('budget-euro-jour',auj());}catch(e){}
+ const av=$('#bEuro'),ov=document.createElement('div');ov.id='euroJ';
+ ov.innerHTML='<div class="ej-piece"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ej1" d="M17.6 6.6A7.2 7.2 0 1 0 17.6 17.4"/><path class="ej2" d="M4.8 10.4h9.4"/><path class="ej3" d="M4.8 13.6h8.2"/></svg></div>';
+ document.body.appendChild(ov);const p=ov.querySelector('.ej-piece');requestAnimationFrame(()=>ov.classList.add('vu'));
+ setTimeout(()=>p.classList.add('tour'),1150);
+ setTimeout(()=>{const a=p.getBoundingClientRect(),b=av.getBoundingClientRect();p.style.transform='translate('+((b.left+b.width/2)-(a.left+a.width/2))+'px,'+((b.top+b.height/2)-(a.top+a.height/2))+'px) scale('+(b.width/a.width).toFixed(3)+')';ov.classList.add('part');},2000);
+ setTimeout(()=>{ov.remove();av.classList.remove('flash');void av.offsetWidth;av.classList.add('flash');setTimeout(()=>av.classList.remove('flash'),900);fin();},2550);});}
+/* ===================== Poussière de lumière, très discrète ===================== */
+(function(){const z=document.createElement('div');z.id='poussiere';z.setAttribute('aria-hidden','true');
+ for(let i=0;i<9;i++){const s=document.createElement('i');const t=2+Math.random()*2.5;
+  s.style.cssText='left:'+(Math.random()*100).toFixed(1)+'%;top:'+(Math.random()*100).toFixed(1)+'%;width:'+t.toFixed(1)+'px;height:'+t.toFixed(1)+'px;animation-duration:'+(28+Math.random()*24).toFixed(0)+'s,'+(6+Math.random()*6).toFixed(0)+'s;animation-delay:-'+(Math.random()*30).toFixed(0)+'s,-'+(Math.random()*6).toFixed(0)+'s';z.appendChild(s);}
+ document.body.insertBefore(z,document.body.firstChild);})();
 
 
 /* ===================== Opérations : noms propres, logos des marques, liste lisible ===================== */
