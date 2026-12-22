@@ -612,6 +612,21 @@ body.discret .jcarte .op .m,body.discret .op .m{filter:blur(7px)}
 @keyframes lueurO{30%{text-shadow:0 0 28px rgba(240,122,58,.7)}100%{text-shadow:none}}
 @media (max-width:760px){.delta{left:auto;right:0;top:-34px;margin:0;font-size:16px}}
 body.discret .delta{filter:blur(8px)}
+
+/* ===== « Où part ton argent » sur téléphone : barre empilée + liste ===== */
+.rep-mob{display:none}
+@media (max-width:760px){
+ .rep-mob{display:block;margin:2px 0 10px}
+ .rm-t{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}.rm-t b{font-size:26px;font-weight:800;font-stretch:88%;letter-spacing:-.02em}.rm-t small{color:var(--doux);font-size:12.5px}
+ .rm-barre{display:flex;gap:3px;height:12px;border-radius:6px;overflow:hidden;background:var(--grille)}
+ .rm-barre i{display:block;height:100%;width:0;border-radius:3px;transition:width .9s var(--doux-ease)}.rm-barre i.go{width:var(--w)}
+ .rep .donut{display:none}
+ .rep{display:block}
+ .rep .cats{width:100%}
+ .catl{grid-template-columns:auto 1fr auto auto;padding:9px 0;font-size:14px;gap:3px 8px}.catl em{display:inline;font-size:12px}.catl b{font-size:14px}
+ .catl .barre{grid-column:2/5;height:4px}
+}
+body.discret .rm-t b{filter:blur(10px)}
 </style>
 </head>
 <body>
@@ -1047,7 +1062,8 @@ function ligneOp(o,sous,mt){return '<button class="op" data-a="op" data-id="'+es
 function donut(r){const cats=Object.keys(r.cats).filter(c=>r.cats[c]>0.5).sort((a,b)=>r.cats[b]-r.cats[a]),tot=cats.reduce((a,c)=>a+r.cats[c],0)||1;let off=25;
  if(!cats.length)return '<p class="muet">Aucune dépense sur cette période.</p>';
  const seg=cats.map((c,k)=>{const pc=r.cats[c]/tot*100,s='<circle class="seg anim" r="15.915" cx="21" cy="21" style="--d:'+Math.max(0,pc-.6).toFixed(2)+';stroke:'+coul(c)+';stroke-dashoffset:'+off.toFixed(2)+';transition-delay:'+(k*.14).toFixed(2)+'s"/>';off-=pc;return s;}).join('');
- return '<div class="rep"><div class="donut"><svg viewBox="0 0 42 42"><circle r="15.915" cx="21" cy="21" class="fond"/>'+seg+'</svg><div class="centre"><b>'+compteur(tot)+'</b><small>dépensés</small></div></div>'
+ const pile='<div class="rep-mob"><div class="rm-t"><b>'+compteur(tot)+'</b><small>dépensés sur la période</small></div><div class="rm-barre">'+cats.map((c,k)=>'<i class="anim" style="--w:'+(r.cats[c]/tot*100).toFixed(2)+'%;background:'+coul(c)+';transition-delay:'+(.1+k*.08).toFixed(2)+'s"></i>').join('')+'</div></div>';
+ return pile+'<div class="rep"><div class="donut"><svg viewBox="0 0 42 42"><circle r="15.915" cx="21" cy="21" class="fond"/>'+seg+'</svg><div class="centre"><b>'+compteur(tot)+'</b><small>dépensés</small></div></div>'
   +'<div class="cats">'+cats.map((c,k)=>'<button class="catl" data-a="cat" data-c="'+esc(c)+'">'+pastille(c)+'<span>'+esc(c)+'</span><em>'+pct(r.cats[c]/tot)+'</em><b>'+eur(r.cats[c])+'</b><i class="barre anim" style="--w:'+(r.cats[c]/r.cats[cats[0]]*100).toFixed(1)+'%;background:'+coul(c)+';transition-delay:'+(.3+k*.08).toFixed(2)+'s"></i></button>').join('')+'</div></div>';}
 function vueOps(){const L=periodes(),p=perDe(S.per)||perCourante(),i=L.indexOf(p),r=bilan(p),cour=p===perCourante(),c=C2();
  const ratio=r.entrees>0?Math.min(1,r.sorties/r.entrees):r.sorties>0?1:0;
