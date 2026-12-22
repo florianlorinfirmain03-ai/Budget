@@ -632,6 +632,22 @@ body.discret .delta{filter:blur(8px)}
  .rpx-tr i{display:block;height:4px;max-height:4px;width:0;border-radius:2px;transition:width .9s var(--doux-ease)}.rpx-tr i.go{width:var(--w)}
 }
 body.discret :is(.rpx-t b,.rpx-m){filter:blur(10px)}
+
+/* ===== Face ID ===== */
+.fid-ligne{display:flex;align-items:center;gap:12px;padding:10px 0 4px}
+.fid-ligne .g{flex:1;min-width:0}.fid-ligne b{display:block;font-weight:700}.fid-ligne small{color:var(--doux);font-size:12.5px}
+.fid-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--surface2);color:var(--doux);flex:none}.fid-ic svg{width:22px;height:22px}
+.fid-ic.on{background:rgba(166,201,74,.14);color:var(--vert)}
+button.piece{border:0;padding:0;cursor:pointer;overflow:hidden}
+.lock.fid{width:46px;height:46px;stroke-width:1.9}
+.scan-l{position:absolute;left:16%;right:16%;top:20%;height:2px;border-radius:2px;background:#1A0F06;opacity:0;box-shadow:0 0 10px rgba(26,15,6,.5)}
+#ecv.scan .scan-l{opacity:.55;animation:scanne 1.3s ease-in-out infinite alternate}
+@keyframes scanne{from{top:22%}to{top:76%}}
+#ecv.scan .piece{animation:respireP 1.3s ease-in-out infinite}
+@keyframes respireP{50%{transform:scale(1.05);box-shadow:0 0 0 10px rgba(238,138,60,.12),0 12px 34px rgba(226,99,30,.35)}}
+#ecv.scan .a-pl{stroke-dashoffset:200!important;animation:none}
+#ecv.scan .anneau{animation:tourneA 1.6s linear infinite}
+#ecv.ok .fid{animation:rebond .5s var(--ressort)}
 </style>
 </head>
 <body>
@@ -662,6 +678,7 @@ body.discret :is(.rpx-t b,.rpx-m){filter:blur(10px)}
 <div id="toast"></div>
 <input type="file" id="fichier" accept=".xlsx,.xls,.csv" hidden>
 <script>
+(function(){try{var t=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));if(t)localStorage.removeItem('budget-jeton');}catch(e){}})();
 const $=s=>document.querySelector(s);
 const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const MOIS_C=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
@@ -804,7 +821,7 @@ function ecranVerrou(msg,info){document.body.classList.add('verrouille');fermer(
 function majPoints(){const n=(S.pin||'').length,e=$('#pin-pts');if(!e)return;e.innerHTML=Array.from({length:Math.max(6,n)},(_,i)=>'<i class="'+(i<n?'on':'')+'"></i>').join('');}
 function touchePin(v){if(S.pinOcc)return;if(v==='eff')S.pin=(S.pin||'').slice(0,-1);else if(v==='ok'){if((S.pin||'').length)ouvrirVerrou(S.pin);return;}else if((S.pin||'').length<12)S.pin=(S.pin||'')+v;$('#v-err').textContent='';majPoints();}
 async function ouvrirVerrou(mdp){if(!mdp)return;S.pinOcc=true;const e=$('#v-err');e.style.color='var(--t3)';e.textContent='Vérification…';
- try{const t=await appel('deverrouiller',await deriver(mdp),$('#v-mem').checked);garderJeton(t,$('#v-mem').checked);
+ try{const t=await appel('deverrouiller',await deriver(mdp),memo());garderJeton(t,memo());
   document.body.classList.remove('verrouille');$('#vue').innerHTML=$('#sq-modele').innerHTML;S.pinOcc=false;await charger();}
  catch(err){S.pinOcc=false;S.pin='';majPoints();e.style.color='';e.textContent=String(err.message||err).replace(/^Error:\s*/,'');const p=$('#pin-pts');if(p){p.classList.remove('secoue');void p.offsetWidth;p.classList.add('secoue');}}}
 function panneauMdp(mode){
@@ -812,7 +829,7 @@ function panneauMdp(mode){
  const nouveau=mode!=='retirer'?champCode('m-n1','Nouveau code','new-password','6 à 12 chiffres')+champCode('m-n2','Confirme-le','new-password'):'';
  ouvrir('<h3>'+(mode==='creer'?'Protéger par un code':mode==='changer'?'Changer le code':'Retirer le code')+'</h3>'
  +(mode!=='retirer'?'<p class="note">Un code de 6 à 12 chiffres, saisi avec le pavé numérique. Évite ta date de naissance ou 123456. Après 5 erreurs, l’accès est bloqué 5 minutes.</p>':'')
- +actuel+nouveau+(mode!=='retirer'?'<label class="coche"><input type="checkbox" id="m-mem" checked><span>Se souvenir de cet appareil 30 jours</span></label>':'')
+ +actuel+nouveau
  +'<p class="v-err" id="m-err"></p><div class="actions"><button class="btn p" data-a="mdp-ok" data-m="'+mode+'">'+(mode==='retirer'?'Retirer':'Enregistrer')+'</button><button class="btn ghost" data-a="fermer">Annuler</button></div>'
  +(mode==='creer'?'<p class="note">Code oublié ? Dans Apps Script, exécute la fonction « reinitialiserMotDePasse » : le verrou saute, tes données restent intactes.</p>':''));}
 async function validerMdp(mode){const err=t=>{$('#m-err').textContent=t;};
@@ -823,7 +840,7 @@ async function validerMdp(mode){const err=t=>{$('#m-err').textContent=t;};
   const n1=$('#m-n1').value,n2=$('#m-n2').value;
   if(!CODE_OK(n1))return err('Le code doit faire 6 à 12 chiffres.');if(/^(\d)\1+$/.test(n1)||'01234567890123'.includes(n1)||'98765432109876'.includes(n1))return err('Ce code est trop facile à deviner.');
   if(n1!==n2)return err('Les deux codes ne sont pas identiques.');
-  const t=await appel('definirMotDePasse',await deriver(n1),jeton,$('#m-mem').checked);garderJeton(t,$('#m-mem').checked);
+  const t=await appel('definirMotDePasse',await deriver(n1),jeton,memo());garderJeton(t,memo());
   S.ctx.verrou=true;try{localStorage.setItem('budget-verrou','1');localStorage.removeItem('budget-docs');}catch(e){}
   fermer();toast(mode==='creer'?'Ton budget est protégé':'Code changé');rendre();}
  catch(e){err(String(e.message||e).replace(/^Error:\s*/,''));}}
@@ -1252,8 +1269,8 @@ function vueReglages(){const P=PROF(),b=(S.docs.config||{}).banque||{},v=S.ctx.v
   +(b.solde?'<div class="ligne-c"><span class="g">Solde du compte'+(b.solde.types?'<small>Reçu de la banque : '+Object.entries(b.solde.types).map(([k,v])=>({CLBD:'comptable',ITBD:'comptable du jour',XPCD:'prévisionnel',OPBD:'ouverture',ITAV:'disponible',CLAV:'disponible',FWAV:'disponible à venir'}[k]||k)+' '+eur(v,{dec:true})).join(' · ')+'</small>':'')+'</span><b>'+eur(b.solde.montant,{dec:true})+'</b></div>':'')
   +'<div class="ligne-c"><span class="g">Accord à renouveler</span><b'+(jr!==null&&jr<15?' class="neg"':'')+'>'+(b.jusqua?(jr>0?'dans '+jr+' j':'maintenant'):'–')+'</b></div>'
   +(b.erreur?'<p class="err">'+esc(b.erreur)+'</p>':'')+'<div class="actions" style="margin-top:auto;padding-top:12px"><button class="btn plein" data-a="actualiser"><i class="ti ti-refresh"></i>Actualiser</button></div></section>';
- h+='<section class="bloc l6"><h3>Code secret</h3><p class="sous">'+(v?'L’appli demande ton code à l’ouverture.':'Personne d’autre ne doit pouvoir ouvrir tes comptes.')+'</p>'
-  +(S.local?'<p class="note">Disponible une fois installé.</p>':v?'<div class="actions" style="margin-top:auto"><button class="btn" data-a="verrouiller"><i class="ti ti-lock"></i>Verrouiller</button><button class="btn" data-a="mdp" data-m="changer">Changer</button><button class="btn ghost" data-a="mdp" data-m="retirer">Retirer</button></div>':'<div class="actions" style="margin-top:auto"><button class="btn plein" data-a="mdp" data-m="creer"><i class="ti ti-lock"></i>Protéger par un code</button></div>')+'</section>';
+ h+='<section class="bloc l6"><h3>Code secret</h3><p class="sous">'+(v?(estTel()?'Demandé à chaque ouverture de l’appli sur ton téléphone.':'Activé sur ton téléphone.'):'Personne d’autre ne doit pouvoir ouvrir tes comptes.')+'</p>'
+  +(S.local?'<p class="note">Disponible une fois installé.</p>':v?(estTel()?blocFaceId():'<p class="note">Sur cet ordinateur, l’appli reste ouverte. Le code et Face ID se demandent seulement sur le téléphone.</p>')+'<div class="actions" style="margin-top:auto">'+(estTel()?'<button class="btn" data-a="verrouiller"><i class="ti ti-lock"></i>Verrouiller</button>':'')+'<button class="btn" data-a="mdp" data-m="changer">Changer le code</button><button class="btn ghost" data-a="mdp" data-m="retirer">Retirer</button></div>':'<div class="actions" style="margin-top:auto"><button class="btn plein" data-a="mdp" data-m="creer"><i class="ti ti-lock"></i>Protéger par un code</button></div>')+'</section>';
  if(c)h+=plie('Partage avec '+esc(c.p.l),'ti-users','<div class="champs"><div><label class="lbl3">Ta part (%)</label><input class="champ" id="cp-pf" inputmode="decimal" value="'+nf2.format((1-partL())*100)+'"></div><div><label class="lbl3">Elle verse avant le</label><input class="champ" id="cp-j" inputmode="numeric" value="'+c.p.jour+'"></div>'
   +'<div><label class="lbl3">Prénom</label><input class="champ" id="cp-l" value="'+esc(c.p.l)+'"></div><div><label class="lbl3">Mot-clé de ses virements</label><input class="champ" id="cp-m" value="'+esc(c.p.mot||'')+'"></div></div>'
   +'<label class="lbl3">Son e-mail</label><input class="champ" id="cp-em" type="email" value="'+esc(c.p.email||'')+'"><div class="actions"><button class="btn plein" data-a="c-params">Enregistrer</button></div>');
@@ -1382,7 +1399,7 @@ function majEntete(){const b=(S.docs.config||{}).banque||{},n=new Date(),hr=n.ge
  $('#salutTitre').textContent=(hr>=18||hr<5?'Bonsoir':'Bonjour')+(prenom()?' '+prenom():'');
  $('#salutDate').textContent=Maj(n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}));
  $('#couv').textContent=b.derniere?'· synchro '+depuis(b.derniere):'';
- try{if(prenom())localStorage.setItem('budget-prenom',prenom());}catch(e){}$('#btn-verrou').style.display=S.ctx.verrou?'':'none';majPuce();}
+ try{if(prenom())localStorage.setItem('budget-prenom',prenom());}catch(e){}$('#btn-verrou').style.display=S.ctx.verrou&&estTel()?'':'none';majPuce();}
 function dernierJour(){return tousOps().reduce((a,o)=>o.d>a&&o.d<=auj()?o.d:a,'');}
 function infoMouv(){let L=S.mouvNouv||[],quand='Depuis ta visite';
  if(!L.length){const d=dernierJour();if(!d)return null;L=tousOps().filter(o=>o.d===d);quand=d===auj()?'Aujourd’hui':d===addJ(auj(),-1)?'Hier':'Le '+fDate(d);}
@@ -1484,29 +1501,29 @@ function ecranVerrou(msg,info){document.body.classList.add('verrouille');fermer(
  let pr='';try{pr=localStorage.getItem('budget-prenom')||'';}catch(e){}const hr=new Date().getHours();
  const k=n=>'<button class="pk" data-a="pin" data-v="'+n+'"><b>'+n+'</b>'+(LETTRES[n]?'<small>'+LETTRES[n]+'</small>':n===1?'<small>&nbsp;</small>':'')+'</button>';
  ov.innerHTML='<div class="ecv-in"><div class="cadenas"><svg viewBox="0 0 120 120" class="anneau" aria-hidden="true"><circle cx="60" cy="60" r="54" class="a-fd"/><circle cx="60" cy="60" r="54" class="a-pl" id="a-pl"/></svg>'
- +'<div class="piece"><svg viewBox="0 0 24 24" class="lock" aria-hidden="true"><path class="anse" d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3"/><rect x="4.5" y="11" width="15" height="10" rx="2.6"/><circle cx="12" cy="16" r="1.5" class="trou"/></svg></div></div>'
- +'<h1>'+(hr>=18||hr<5?'Bonsoir':'Bonjour')+(pr?' '+esc(pr):'')+'</h1><p class="ecv-s" id="v-err">'+esc(msg&&!info?msg:'Ton code pour ouvrir tes comptes')+'</p>'
+ +(fidOk()?'<button class="piece fid-b" data-a="faceid" aria-label="Ouvrir avec Face ID"><svg viewBox="0 0 24 24" class="lock fid" aria-hidden="true"><path d="M4 8.5V6.5A2.5 2.5 0 0 1 6.5 4H8.5M15.5 4h2A2.5 2.5 0 0 1 20 6.5v2M20 15.5v2a2.5 2.5 0 0 1-2.5 2.5h-2M8.5 20h-2A2.5 2.5 0 0 1 4 17.5v-2"/><path d="M9 9.5v1.2M15 9.5v1.2M12.2 9.5v3.6h-1M9.6 15.6c1.4 1.1 3.4 1.1 4.8 0"/></svg><span class="scan-l"></span></button>':'<div class="piece"><svg viewBox="0 0 24 24" class="lock" aria-hidden="true"><path class="anse" d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3"/><rect x="4.5" y="11" width="15" height="10" rx="2.6"/><circle cx="12" cy="16" r="1.5" class="trou"/></svg></div>')+'</div>'
+ +'<h1>'+(hr>=18||hr<5?'Bonsoir':'Bonjour')+(pr?' '+esc(pr):'')+'</h1><p class="ecv-s" id="v-err">'+esc(msg&&!info?msg:fidOk()?'Face ID ou ton code':'Ton code pour ouvrir tes comptes')+'</p>'
  +'<div class="pin-pts" id="pin-pts"></div>'
  +'<div class="pave">'+[1,2,3,4,5,6,7,8,9].map(k).join('')+'<button class="pk fn" data-a="pin" data-v="eff" aria-label="Effacer"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-6-6z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></svg></button>'+k(0)+'<button class="pk fn ok" data-a="pin" data-v="ok" id="v-ok" aria-label="Valider">OK</button></div>'
- +'<div class="bas"><label class="coche"><input type="checkbox" id="v-mem" checked><span>Se souvenir de cet appareil 30 jours</span></label><button class="lien" data-a="pin-clavier">Mon mot de passe contient des lettres</button></div>'
+ +'<div class="bas">'+(estTel()?'':'<p class="note" style="margin:0">Une seule fois sur cet ordinateur : il restera ouvert ensuite.</p>')+'<button class="lien" data-a="pin-clavier">Mon mot de passe contient des lettres</button></div>'
  +'<form id="f-verrou" style="display:none"><input class="champ" id="v-mdp" type="password" autocomplete="current-password" placeholder="Mot de passe"><button class="btn p grand" type="submit" style="margin-top:10px">Déverrouiller</button></form></div>';
- $('#f-verrou').addEventListener('submit',e=>{e.preventDefault();ouvrirVerrou($('#v-mdp').value);});majPoints();}
+ $('#f-verrou').addEventListener('submit',e=>{e.preventDefault();ouvrirVerrou($('#v-mdp').value);});majPoints();if(fidOk())setTimeout(()=>ouvrirFID(true),450);}
 function majPoints(){const e=$('#pin-pts');if(!e)return;const n=(S.pin||'').length,N=Math.max(longueurCode()||6,n),vieux=e.querySelectorAll('i.on').length;
  e.innerHTML=Array.from({length:N},(_,i)=>'<i class="'+(i<n?'on':'')+'" style="--k:'+i+(i<vieux?';animation:none':'')+'"></i>').join('');
  const a=$('#a-pl');if(a)a.style.strokeDashoffset=(339.3*(1-n/N)).toFixed(1);}
 function touchePin(v){if(S.pinOcc)return;const ov=$('#ecv');if(ov)ov.classList.remove('ko');
  const b=document.querySelector('#ecv .pk[data-v="'+v+'"]');if(b){b.classList.remove('appui');void b.offsetWidth;b.classList.add('appui');setTimeout(()=>b.classList.remove('appui'),160);}
  if(v==='eff')S.pin=(S.pin||'').slice(0,-1);else if(v==='ok'){if((S.pin||'').length)ouvrirVerrou(S.pin);return;}else if((S.pin||'').length<12)S.pin=(S.pin||'')+v;
- $('#v-err').textContent='Ton code pour ouvrir tes comptes';majPoints();
+ $('#v-err').textContent=fidOk()?'Face ID ou ton code':'Ton code pour ouvrir tes comptes';majPoints();
  const N=longueurCode();if(N&&S.pin.length===N)setTimeout(()=>{if(S.pin.length===N)ouvrirVerrou(S.pin);},180);}
 async function ouvrirVerrou(mdp){if(!mdp||S.pinOcc)return;S.pinOcc=true;const ov=$('#ecv'),e=$('#v-err');ov.classList.remove('ko');ov.classList.add('verif');e.textContent='Vérification…';
- try{const mem=$('#v-mem').checked,t=await appel('deverrouiller',await deriver(mdp),mem);garderJeton(t,mem);
-  if(/^\d+$/.test(mdp))try{localStorage.setItem('budget-pin-n',String(mdp.length));}catch(x){}
-  ov.classList.remove('verif');const a=$('#a-pl');if(a)a.style.strokeDashoffset='0';ov.classList.add('ok');e.textContent='C’est ouvert';try{navigator.vibrate&&navigator.vibrate([12,50,12]);}catch(x){}
-  document.body.classList.remove('verrouille');$('#vue').innerHTML=$('#sq-modele').innerHTML;
-  const ch=charger();setTimeout(()=>ov.classList.add('part'),750);setTimeout(()=>ov.remove(),1500);S.pinOcc=false;await ch;}
+ try{const t=await appel('deverrouiller',await deriver(mdp),memo());if(/^\d+$/.test(mdp))try{localStorage.setItem('budget-pin-n',String(mdp.length));}catch(x){}S.pinOcc=false;await reussite(t);}
  catch(err){S.pinOcc=false;S.pin='';ov.classList.remove('verif','ko');void ov.offsetWidth;ov.classList.add('ko');e.textContent=String(err.message||err).replace(/^Error:\s*/,'');
   try{navigator.vibrate&&navigator.vibrate([40,60,40]);}catch(x){}setTimeout(majPoints,450);}}
+async function reussite(t){const ov=$('#ecv'),e=$('#v-err');garderJeton(t,memo());
+ ov.classList.remove('verif','scan');const a=$('#a-pl');if(a)a.style.strokeDashoffset='0';ov.classList.add('ok');e.textContent='C’est ouvert';try{navigator.vibrate&&navigator.vibrate([12,50,12]);}catch(x){}
+ document.body.classList.remove('verrouille');$('#vue').innerHTML=$('#sq-modele').innerHTML;S.cacheLu=Date.now();
+ const ch=charger();setTimeout(()=>ov.classList.add('part'),750);setTimeout(()=>ov.remove(),1500);await ch;}
 {const f=A['pin-clavier'];A['pin-clavier']=e=>{f(e);const b=document.querySelector('#ecv .bas');if(b)b.querySelector('.lien').style.display='none';};}
 
 /* Réglages : les sections s’ouvrent et se referment en douceur */
@@ -1567,6 +1584,44 @@ function soldeVivant(v){const sb=((S.docs.config||{}).banque||{}).solde,c=v.quer
  const f=document.createElement('span');f.className='delta '+(d>0?'pos':'neg');f.textContent=eur(d,{dec:true,signe:true});n.appendChild(f);
  setTimeout(()=>{f.remove();n.classList.remove('vit-monte','vit-baisse');},3200);
  try{navigator.vibrate&&setTimeout(()=>navigator.vibrate(d>0?[8,40,8]:12),1850);}catch(e){}}
+
+/* ===================== Face ID (téléphone seulement) ===================== */
+const FID='budget-faceid';
+function estTel(){return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));}
+function memo(){return estTel()?false:'pc';}
+const b64u=b=>{const u=new Uint8Array(b);let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
+const deb64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
+function fidLocal(){try{return localStorage.getItem(FID)||'';}catch(e){return '';}}
+function fidOk(){return estTel()&&!!fidLocal()&&!!window.PublicKeyCredential;}
+S.fidDispo=false;(async()=>{try{S.fidDispo=!!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());}catch(e){}})();
+function blocFaceId(){const on=!!fidLocal();
+ return '<div class="fid-ligne"><span class="fid-ic'+(on?' on':'')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5V6.5A2.5 2.5 0 0 1 6.5 4H8.5M15.5 4h2A2.5 2.5 0 0 1 20 6.5v2M20 15.5v2a2.5 2.5 0 0 1-2.5 2.5h-2M8.5 20h-2A2.5 2.5 0 0 1 4 17.5v-2"/><path d="M9 9.5v1.2M15 9.5v1.2M12.2 9.5v3.6h-1M9.6 15.6c1.4 1.1 3.4 1.1 4.8 0"/></svg></span>'
+ +'<span class="g"><b>Face ID</b><small>'+(on?'Activé sur ce téléphone':S.fidDispo?'Ouvre l’appli d’un regard':'Pas disponible ici : ouvre l’appli installée sur ton iPhone')+'</small></span>'
+ +(on?'<button class="btn ghost" data-a="fid-off">Retirer</button>':S.fidDispo?'<button class="btn plein" data-a="fid-on">Activer</button>':'')+'</div>';}
+async function activerFID(btn){try{
+ const cr=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'Mon budget',id:location.hostname},
+  user:{id:crypto.getRandomValues(new Uint8Array(16)),name:(prenom()||'Moi')+' · Mon budget',displayName:'Mon budget'},pubKeyCredParams:[{type:'public-key',alg:-7}],
+  authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000,attestation:'none'}});
+ const pk=cr.response.getPublicKey?new Uint8Array(cr.response.getPublicKey()):null;if(!pk)throw new Error('Ton iPhone ne donne pas la clé Face ID. Mets iOS à jour.');
+ const pt=pk.slice(pk.length-65);if(pt[0]!==4)throw new Error('Clé Face ID non reconnue.');
+ await appel('activerFaceId',S.jeton,cr.id,b64u(pt.slice(1,33)),b64u(pt.slice(33)),location.hostname,location.origin);
+ try{localStorage.setItem(FID,cr.id);}catch(e){}await coche(btn);toast('Face ID activé');rendre();
+}catch(e){toast(e&&e.name==='NotAllowedError'?'Face ID annulé':String(e.message||e).replace(/^Error:\s*/,''));}}
+async function retirerFID(){try{await appel('retirerFaceId',S.jeton,fidLocal());}catch(e){}try{localStorage.removeItem(FID);}catch(e){}toast('Face ID retiré');rendre();}
+async function ouvrirFID(auto){if(S.pinOcc||!fidOk())return;const id=fidLocal(),ov=$('#ecv'),e=$('#v-err');if(!ov)return;S.pinOcc=true;ov.classList.remove('ko');ov.classList.add('scan');e.textContent='Regarde ton iPhone';
+ try{const d=await appel('defiFaceId');if(!(d.ids||[]).includes(id)){try{localStorage.removeItem(FID);}catch(x){}throw new Error('Face ID n’est plus actif. Entre ton code.');}
+  const as=await navigator.credentials.get({publicKey:{challenge:deb64u(d.defi),rpId:location.hostname,allowCredentials:[{type:'public-key',id:deb64u(id)}],userVerification:'required',timeout:60000}});
+  ov.classList.remove('scan');ov.classList.add('verif');e.textContent='Vérification…';
+  const t=await appel('connexionFaceId',as.id,b64u(as.response.clientDataJSON),b64u(as.response.authenticatorData),b64u(as.response.signature),memo());
+  S.pinOcc=false;await reussite(t);}
+ catch(err){S.pinOcc=false;ov.classList.remove('scan','verif');
+  if(err&&err.name==='NotAllowedError'){e.textContent=auto?'Touche l’icône pour Face ID, ou entre ton code':'Face ID annulé · entre ton code';return;}
+  ov.classList.remove('ko');void ov.offsetWidth;ov.classList.add('ko');e.textContent=String(err.message||err).replace(/^Error:\s*/,'');}}
+A.faceid=()=>ouvrirFID(false);A['fid-on']=e=>activerFID(e);A['fid-off']=()=>retirerFID();
+/* Téléphone : on reverrouille après 3 minutes en arrière-plan. PC : jamais. */
+document.addEventListener('visibilitychange',()=>{if(!estTel())return;
+ if(document.hidden){S.cache_cache=Date.now();return;}
+ if(S.ctx&&S.ctx.verrou&&S.cache_cache&&Date.now()-S.cache_cache>180000&&!document.body.classList.contains('verrouille')&&!$('#ecv')){oublierJeton();S.docs={};S.cache={};ecranVerrou();}});
 
 
 /* ===================== Opérations : noms propres, logos des marques, liste lisible ===================== */
