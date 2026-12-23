@@ -1666,6 +1666,7 @@ function euroDuJour(){return new Promise(fin=>{let j='';try{j=localStorage.getIt
  for(let i=0;i<9;i++){const s=document.createElement('i');const t=2+Math.random()*2.5;
   s.style.cssText='left:'+(Math.random()*100).toFixed(1)+'%;top:'+(Math.random()*100).toFixed(1)+'%;width:'+t.toFixed(1)+'px;height:'+t.toFixed(1)+'px;animation-duration:'+(28+Math.random()*24).toFixed(0)+'s,'+(6+Math.random()*6).toFixed(0)+'s;animation-delay:-'+(Math.random()*30).toFixed(0)+'s,-'+(Math.random()*6).toFixed(0)+'s';z.appendChild(s);}
  document.body.insertBefore(z,document.body.firstChild);})();
+function nomL(){const c=C2();return (c&&c.p&&c.p.l)||'Lisa';}
 
 
 /* ===================== Opérations : noms propres, logos des marques, liste lisible ===================== */
