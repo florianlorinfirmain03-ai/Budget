@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16181C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Commun">
+<link rel="apple-touch-icon" href="icone-lisa.png">
+<link rel="icon" href="icone-lisa-512.png">
+<title>Commun</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" rel="stylesheet">
+<style>
+:root{--bg:#16181C;--c:#1E2229;--c2:#252A32;--line:#2A2F37;--bar:#2C3038;--t1:#ECEEF1;--t2:#C9CDD4;--t3:#8A909B;--t4:#6E7480;--rose:#E86FA0;--vert:#8FD19E;--ambre:#E8A951;--corail:#E07A7A;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--t1)}
+body{font-family:'IBM Plex Sans',-apple-system,'Segoe UI',Roboto,sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+main{max-width:620px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+.tete{display:flex;align-items:center;gap:12px;margin:4px 0 18px}
+.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#E86FA0,#B4507C);display:grid;place-items:center;color:#16181C;font-size:22px}
+.tete h1{font-size:19px;font-weight:500;margin:0}.tete p{margin:0;color:var(--t3);font-size:13px}
+.carte{background:var(--c);border:.5px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+.hero{background:linear-gradient(160deg,#2A1F2A,#1E1A22);border-color:#4A3040}
+.lbl{color:#C9A3B8;font-size:13px;margin:0}
+.gros{font-size:52px;font-weight:300;letter-spacing:-2px;line-height:1.05;margin:6px 0 4px}
+.sous{color:var(--t2);font-size:14.5px;margin:0}
+.pil{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;padding:4px 10px;border-radius:999px;margin-top:12px}
+.btn{display:inline-flex;align-items:center;gap:6px;margin-top:16px;background:var(--rose);color:#16181C;border:0;border-radius:999px;padding:10px 18px;font:inherit;font-weight:500;cursor:pointer}
+h2{font-size:15px;font-weight:500;margin:0 0 10px}
+.l{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:.5px solid var(--line);font-size:14.5px}.l:first-of-type{border-top:0}
+.l span{color:var(--t2)}.l b{font-weight:500}.l.tot{border-top:1px solid var(--t4)}.l.fort b{color:var(--rose);font-size:17px}
+.muet{color:var(--t4)}.petit{font-size:12.5px;color:var(--t4);margin:10px 0 0}
+.barre{height:10px;border-radius:5px;background:var(--bar);overflow:hidden;display:flex;margin:12px 0 6px}.barre i{display:block;height:100%}
+.leg{display:flex;justify-content:space-between;font-size:12.5px;color:var(--t3)}
+table{width:100%;border-collapse:collapse;font-size:14px}th{font-weight:400;color:var(--t4);font-size:12px;text-align:right;padding:6px 4px;border-bottom:.5px solid var(--line)}
+td{padding:9px 4px;border-bottom:.5px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+.st{font-size:12px;padding:2px 8px;border-radius:999px}
+.chargement{color:var(--t4);text-align:center;padding:80px 0}
+#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--t1);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s}#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main id="app"><div class="chargement">Chargement…</div></main>
+<div id="toast"></div>
+<script>
+const P=new URLSearchParams(location.search);
+let CLE=P.get('c')||'',API=P.get('a')||'';
+try{if(CLE&&API)localStorage.setItem('commun-lien',JSON.stringify({c:CLE,a:API}));else{const m=JSON.parse(localStorage.getItem('commun-lien')||'null');if(m){CLE=m.c;API=m.a;}}}catch(e){}
+const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'],MC=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const p2=n=>String(n).padStart(2,'0'),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nf=new Intl.NumberFormat('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const eur=n=>(n<-0.004?'−':'')+nf.format(Math.abs(n||0))+'\u00A0€',pct=x=>Math.round(x*100)+'\u00A0%';
+const auj=(()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());})(),mc=auj.slice(0,7);
+const addM=(m,k)=>{const i=+m.slice(0,4)*12+ +m.slice(5)-1+k;return Math.floor(i/12)+'-'+p2(i%12+1);};
+const nomM=m=>MOIS[+m.slice(5,7)-1]+' '+m.slice(0,4),fD=d=>(+d.slice(8)===1?'1er':+d.slice(8))+' '+MOIS[+d.slice(5,7)-1];
+function st(x){const r=x.du-x.recu;if(x.m>mc)return['À venir','#6E7480'];if(x.m===mc)return['En cours','#8FA3BF'];if(Math.abs(x.du)<0.005&&!x.recu)return['—','#6E7480'];
+ if(r<=0.005)return['Réglé','#8FD19E'];if(x.recu>0)return['Partiel','#E8A951'];return auj>addM(x.m,1)+'-'+p2(Math.min(28,(+DJ||1)+9))?['En retard','#E07A7A']:['À verser','#E8A951'];}
+let DJ=1;
+const pil=s=>'<span class="st" style="color:'+s[1]+';background:'+s[1]+'22">'+s[0]+'</span>';
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2200);}
+function afficher(D){const app=document.getElementById('app');if(D)DJ=D.jour;
+ if(!D||D.vide){app.innerHTML='<div class="chargement">'+esc((D&&D.vide)||'Rien à afficher pour l’instant.')+'</div>';return;}
+ const M=D.mois,passes=M.filter(x=>x.m<mc),dus=passes.filter(x=>x.du-x.recu>0.005),reste=dus.reduce((a,x)=>a+x.du-x.recu,0),prec=M.find(x=>x.m===addM(mc,-1)),cours=M.find(x=>x.m===mc);
+ let h='<div class="tete"><div class="logo"><i class="ti ti-home-heart"></i></div><div><h1>Bonjour '+esc(D.l)+'</h1><p>Dépenses communes avec '+esc(D.f)+' · ta part : '+pct(D.partL)+'</p></div></div>';
+ const ref=dus[0]||prec;
+ h+='<div class="carte hero"><p class="lbl">'+(reste>0.005?'À verser à '+esc(D.f):'Tu es à jour')+'</p><div class="gros">'+eur(reste>0.005?reste:0)+'</div>'
+  +'<p class="sous">'+(reste>0.005?(dus.length===1?'Pour '+nomM(dus[0].m)+', à verser le '+fD(dus[0].ech)+'.':'Pour '+dus.map(x=>nomM(x.m)+' ('+eur(x.du-x.recu)+')').join(', ')+'.'):(prec?'Tout est réglé jusqu’à '+nomM(prec.m)+'. Merci !':'Rien à verser pour le moment.'))+'</p>'
+  +(ref?pil(st(ref)):'')+(reste>0.005?'<br><button class="btn" id="copier"><i class="ti ti-copy"></i>Copier le montant</button>':'')+'</div>';
+ const det=dus[0]||prec;
+ if(det){const ks=Object.keys(det.cats||{}).filter(k=>Math.abs(det.cats[k])>0.004);
+  h+='<div class="carte"><h2>Le détail de '+nomM(det.m)+'</h2>'+ks.map(k=>'<div class="l"><span>'+esc(k)+'</span><b>'+eur(det.cats[k])+'</b></div>').join('')
+  +'<div class="l tot"><span>Total des dépenses</span><b>'+eur(det.total)+'</b></div>'+(det.aides?'<div class="l"><span>Aides déduites</span><b style="color:var(--vert)">− '+eur(det.aides)+'</b></div><div class="l"><span>Base partagée</span><b>'+eur(det.base)+'</b></div>':'')
+  +'<div class="barre"><i style="width:'+D.partF*100+'%;background:#8FA3BF"></i><i style="width:'+D.partL*100+'%;background:var(--rose)"></i></div><div class="leg"><span>'+esc(D.f)+' '+pct(D.partF)+' · '+eur(det.base-det.pL)+'</span><span>Toi '+pct(D.partL)+' · '+eur(det.pL)+'</span></div>'
+  +(det.aidesL?'<div class="l" style="margin-top:8px"><span>+ aides que tu as reçues</span><b>'+eur(det.aidesL)+'</b></div>':'')
+  +'<div class="l fort" style="margin-top:8px"><span>Ta part à verser</span><b>'+eur(det.du)+'</b></div>'+(det.recu?'<div class="l"><span>Déjà versé</span><b style="color:var(--vert)">'+eur(det.recu)+'</b></div>':'')+'</div>';}
+ if(cours)h+='<div class="carte"><h2>'+MOIS[+mc.slice(5)-1].replace(/^./,c=>c.toUpperCase())+', en cours</h2><div class="l"><span>Dépenses du mois à ce jour</span><b>'+eur(cours.total)+'</b></div><div class="l"><span>Ta part estimée</span><b>'+eur(cours.du)+'</b></div><p class="petit">À verser le '+fD(cours.ech)+'. Le montant peut encore bouger si une facture arrive.</p></div>';
+ const hist=M.filter(x=>x.m<=mc).reverse();
+ h+='<div class="carte"><h2>Historique</h2><table><tr><th>Mois</th><th>Ta part</th><th>Versé</th><th>Statut</th></tr>'+hist.map(x=>'<tr><td>'+MC[+x.m.slice(5)-1]+' '+x.m.slice(2,4)+'</td><td>'+eur(x.du)+'</td><td>'+(x.recu?eur(x.recu):'–')+'</td><td>'+pil(st(x))+'</td></tr>').join('')+'</table></div>';
+ if(D.versements&&D.versements.length)h+='<div class="carte"><h2>Tes derniers versements</h2>'+D.versements.slice(0,8).map(v=>'<div class="l"><span>'+fD(v.d)+' '+v.d.slice(0,4)+' <span class="muet">· pour '+MOIS[+v.mois.slice(5)-1]+'</span></span><b>'+eur(v.m)+'</b></div>').join('')+'</div>';
+ h+='<p class="petit" style="text-align:center">Mis à jour le '+fD(D.maj.slice(0,10))+'. Page en lecture seule, tenue par '+esc(D.f)+'.</p>';
+ app.innerHTML=h;const b=document.getElementById('copier');if(b)b.onclick=()=>{const t=nf.format(reste).replace(/\s/g,'');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Montant copié : '+t+' €')).catch(()=>toast(t+' €'));};}
+function erreur(m){document.getElementById('app').innerHTML='<div class="chargement">'+esc(String(m).replace(/^Error:\s*/,''))+'</div>';}
+if(!CLE||!API)erreur('Lien incomplet. Demande le lien à Florian.');
+else fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:'lireCommunLisa',args:[CLE]}),redirect:'follow'})
+ .then(r=>{if(!r.ok)throw new Error('Serveur injoignable ('+r.status+')');return r.json();})
+ .then(j=>{if(!j.ok)throw new Error(j.e||'Erreur');afficher(JSON.parse(j.r));}).catch(e=>erreur(e.message||e));
+</script>
+</body>
+</html>
